@@ -1,0 +1,183 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gerenciador de Tarefas</title>
+    <link rel="stylesheet" href="{% static 'task/styles/tasks.style.css' %}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container mt-5">
+
+        <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button class="btn btn-danger">Sair</button>
+        </form>
+        <h1 class="text-center">Bem-vindo à sua página de tarefas {{ request.user.username}}!</h1>
+        <p class="text-center">Aqui você pode gerenciar suas tarefas.</p>
+
+        <table class="table mt-5">
+            <thead>
+                <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Tarefa</th>
+                    <th scope="col">Descrição</th>
+                    <th scope="col">Data de Vencimento</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tarefa in tarefas %}
+                <tr>
+                    <th scope="row">{{ tarefa.id }}</th>
+                    <td>{{ tarefa.titulo }}</td>
+                    <td>{{ tarefa.descricao }}</td>
+                    <td>{{ tarefa.data }}</td>
+                    <td>{% if tarefa.status %} Concluído {% else %} Pendente {% endif %}</td>
+                    <td>
+
+                        <!-- Modal Editar Tarefa -->
+                        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal"
+                            data-bs-target="#editModal{{ tarefa.id }}">
+                            Editar
+                        </button>
+
+                        <div class="modal fade" id="editModal{{ tarefa.id }}" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Editar Tarefa: {{ tarefa.titulo }}</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                            aria-label="Close"></button>
+                                    </div>
+                                    <form action="{% url 'edit' tarefa.id %}" method="POST">
+                                        {% csrf_token %}
+                                        <div class="modal-body text-start">
+                                            <div class="mb-3">
+                                                <label for="titulo{{ tarefa.id }}" class="form-label">Tarefa</label>
+                                                <input type="text" name="titulo" class="form-control"
+                                                    id="titulo{{ tarefa.id }}" value="{{ tarefa.titulo }}" required>
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label for="descricao{{ tarefa.id }}"
+                                                    class="form-label">Descrição</label>
+                                                <textarea name="descricao" class="form-control"
+                                                    id="descricao{{ tarefa.id }}"
+                                                    rows="3">{{ tarefa.descricao }}</textarea>
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label for="data{{ tarefa.id }}" class="form-label">Data de
+                                                    Vencimento</label>
+                                                <input type="date" name="data" class="form-control"
+                                                    id="data{{ tarefa.id }}" value="{{ tarefa.data|date:'Y-m-d' }}">
+                                            </div>
+
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="status"
+                                                    id="status{{ tarefa.id }}" {% if tarefa.status %}checked{% endif %}>
+                                                <label class="form-check-label" for="status{{ tarefa.id }}">
+                                                    Concluída
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary"
+                                                data-bs-dismiss="modal">Cancelar</button>
+                                            <button type="submit" class="btn btn-success">Salvar Alterações</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Modal Deletar Tarefa -->
+                        <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal"
+                            data-bs-target="#deleteModal{{ tarefa.id }}">
+                            Excluir
+                        </button>
+                    </td>
+
+                    <div class="modal fade" id="deleteModal{{ tarefa.id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Confirmar Exclusão > {{ tarefa.titulo }}</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                        aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    Deseja realmente excluir a tarefa: <strong>{{ tarefa.titulo }}</strong>?
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary"
+                                        data-bs-dismiss="modal">Cancelar</button>
+                                    <a href="{% url 'delete' tarefa.id %}" class="btn btn-danger">Confirmar
+                                        Exclusão</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Modal Criar Tarefa -->
+        <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#createModal">
+            Nova Tarefa
+        </button>
+
+        <div class="modal fade" id="createModal" tabindex="-1" aria-labelledby="createModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="createModalLabel">Adicionar Nova Tarefa</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form action="{% url 'create' %}" method="POST">
+                        {% csrf_token %}
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label for="titulo" class="form-label">Título da Tarefa</label>
+                                <input type="text" name="titulo" class="form-control" id="titulo" required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="descricao" class="form-label">Descrição</label>
+                                <textarea name="descricao" class="form-control" id="descricao" rows="3"
+                                    placeholder="Opcional"></textarea>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="data" class="form-label">Data de Vencimento</label>
+                                <input type="date" name="data" class="form-control" id="data" required>
+                            </div>
+
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="status" id="status">
+                                <label class="form-check-label" for="status">
+                                    Já está concluída?
+                                </label>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="submit" class="btn btn-success">Criar Tarefa</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
